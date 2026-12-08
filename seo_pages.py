@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 ORIGIN = 'https://laptoplander.com'
+GUIDE_PATH = '/used-laptop-buying-guide'
 CATEGORIES = {
     '/used-laptops-under-200': (
         'Used laptops under £200 UK',
@@ -167,15 +168,16 @@ def handle(handler, path, connect, assess):
         text = 'User-agent: *\nAllow: /\nDisallow: /settings\nDisallow: /diagnostics\nDisallow: /analytics\nDisallow: /live-deals\nDisallow: /valuation-evidence\nSitemap: ' + ORIGIN + '/sitemap.xml\n'
         send_text(handler, text, 'text/plain; charset=utf-8')
         return True
-    if path not in CATEGORIES and path not in ('/buying-guides', '/sitemap.xml') and not path.startswith('/used-laptop-prices/'):
+    if path not in CATEGORIES and path not in ('/buying-guides', '/sitemap.xml', GUIDE_PATH) and not path.startswith('/used-laptop-prices/'):
         return False
     conn = connect()
     try:
-        groups = evidence_groups(conn, assess) if path not in CATEGORIES else {}
+        needs_models = path in ('/buying-guides', '/sitemap.xml') or path.startswith('/used-laptop-prices/')
+        groups = evidence_groups(conn, assess) if needs_models else {}
         models = {model_path(rows[0]['brand'], rows[0]['model']): rows for rows in groups.values()}
         top = sorted(models, key=lambda p: (-len(models[p]), p))[:5]
         if path == '/sitemap.xml':
-            paths = ['/', '/buying-guides', *CATEGORIES, *sorted(models)]
+            paths = ['/', '/buying-guides', GUIDE_PATH, *CATEGORIES, *sorted(models)]
             xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{ORIGIN}{escape(p)}</loc></url>' for p in paths) + '</urlset>'
             send_text(handler, xml, 'application/xml; charset=utf-8')
             return True
@@ -185,13 +187,49 @@ def handle(handler, path, connect, assess):
             # Link every eligible model so sitemap entries are also discoverable in HTML.
             if len(models) > 5:
                 body += '<h3>More model guides</h3><ul>' + ''.join(f'<li><a href="{p}">{escape(models[p][0]["brand"])} {escape(models[p][0]["model"])}</a></li>' for p in sorted(models) if p not in top) + '</ul>'
-            body += '</section><section><h2>Used laptop buying checklist</h2><ul>'
+            body += '</section><section><h2>Buying a used laptop on eBay UK</h2><p>Use the <a href="' + GUIDE_PATH + '">step-by-step used laptop buying guide</a> to check seller claims, condition, compatibility and total cost.</p></section><section><h2>Used laptop buying checklist</h2><ul>'
             body += '<li>Match the exact processor, RAM and storage, not just the laptop family name. Different configurations can have very different values.</li>'
             body += '<li>Read the condition description and inspect photographs for screen damage, broken hinges, missing keys and missing chargers.</li>'
             body += '<li>Ask about battery health and whether the machine has BIOS passwords, company management or account locks that prevent normal use.</li>'
             body += '<li>Compare the delivered price and likely replacement costs. An auction bid is not the final sale price.</li>'
             body += '<li>Check the seller\'s stated returns and warranty terms on eBay before buying.</li></ul></section>'
             title, description = 'Used laptop buying guides and prices UK', 'Choose a used laptop by budget, Windows 11 CPU support or USB-C charging, and compare model prices using recent sold evidence.'
+        elif path == GUIDE_PATH:
+            title = 'How to Buy a Used Laptop on eBay UK'
+            description = 'A practical checklist for checking a used laptop listing, exact specifications, battery, condition, Windows 11 compatibility and total cost before you bid or buy.'
+            body = '''<section><h2>1. Start with the work you need it to do</h2>
+<p>Write down the tasks, software and screen size you need before comparing listings. A low price is poor value if the laptop lacks a required feature or needs expensive repairs.</p></section>
+<section><h2>2. Identify the exact model and configuration</h2>
+<p>Ask for the full model number and the exact processor, memory and storage fitted to the unit being sold. Broad names such as “Core i5”, “ThinkPad T series” or “Latitude” cover many generations and configurations. Compare like with like, and treat specifications in the title as unverified until they match the photos, service tag or seller’s written confirmation.</p>
+<p>Check whether memory and storage can be upgraded, and whether the advertised capacity is installed or merely supported.</p></section>
+<section><h2>3. Check condition in the photos and description</h2>
+<p>Inspect the screen for cracks, bright spots and pressure marks; the keyboard and touchpad for missing or damaged keys; and the case, hinges and ports for damage. Look for clear photos of the actual laptop rather than stock images. Read the condition notes for faults, repairs, missing parts and cosmetic wear.</p>
+<p>Confirm whether a compatible charger is included. If it is not, price a suitable replacement before deciding what the listing is worth.</p></section>
+<section><h2>4. Ask about battery, firmware and organisation locks</h2>
+<p>Battery life depends on age, use and configuration. Ask for a recent battery-health report or a realistic estimate of unplugged use; “battery included” does not mean it holds a useful charge.</p>
+<p>For a business laptop, ask the seller to confirm that it starts without a BIOS or firmware password and is no longer enrolled in an employer’s device-management system. If the seller cannot demonstrate normal setup and use, treat that as a material risk.</p></section>
+<section><h2>5. Verify operating-system compatibility</h2>
+<p>If you need Windows 11, check the exact processor against Microsoft’s supported-processor information and confirm the other system requirements with the seller. A laptop running Windows 11, or an advert claiming it is compatible, does not by itself prove that the hardware is officially supported.</p>
+<p><a href="/windows-11-used-laptops">Browse listings flagged for supported Windows 11 CPUs</a>, then verify the complete laptop configuration.</p></section>
+<section><h2>6. Check charging and ports by exact variant</h2>
+<p>Do not assume that every USB-C port accepts charging. Confirm USB-C Power Delivery input on the exact model and check the required charger wattage. Also confirm that the ports you need are present and working.</p>
+<p><a href="/usb-c-charging-used-laptops">Browse laptops flagged for USB-C charging</a>; verify the specific variant and charger requirements before purchase.</p></section>
+<section><h2>7. Compare the full delivered price with recent sold prices</h2>
+<p>Add postage and any likely costs for a charger, battery, storage upgrade or repair. Compare the result with recently sold laptops of the same model and similar specifications and condition. Asking prices show what sellers hope to receive; sold listings provide better evidence of completed sales.</p>
+<p>LaptopLander’s <a href="/buying-guides">buying guides and recent used-laptop price pages</a> can help with that comparison. Sold-price summaries are not exact valuations: configuration, condition, battery health and warranty affect value.</p>
+<p>For a strict budget, browse <a href="/used-laptops-under-200">used laptops under £200</a>. Availability and auction prices change, so recheck the total before bidding.</p></section>
+<section><h2>8. Read the listing and seller terms before paying</h2>
+<p>Check the item location, dispatch estimate, stated returns, warranty, included accessories and any exclusions. For auctions, set a maximum total price in advance and include postage and likely replacement costs in that limit.</p>
+<p>Keep questions and payment within eBay and review the current eBay buyer-protection terms for the listing. If an important specification or condition detail remains unclear, ask the seller before committing.</p></section>
+<section><h2>Quick checklist</h2><ul>
+<li>Exact model, processor, memory and storage confirmed</li>
+<li>Actual item photos show the screen, keyboard, case and ports</li>
+<li>Faults, battery condition and included charger checked</li>
+<li>Firmware password and device-management status clarified</li>
+<li>Windows 11 support or USB-C charging verified for the exact variant</li>
+<li>Delivered price and likely upgrade or repair costs compared with sold evidence</li>
+<li>Seller terms and maximum auction price reviewed</li>
+</ul></section>'''
         elif path in CATEGORIES:
             title, description, condition, advice = CATEGORIES[path]
             body = '<section><h2>What to check before buying</h2><p>' + escape(advice) + '</p></section><section><h2>Matching UK listings</h2>' + listing_table(conn, condition) + '</section>'
