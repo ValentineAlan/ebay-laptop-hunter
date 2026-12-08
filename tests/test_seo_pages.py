@@ -127,11 +127,29 @@ class SeoTests(unittest.TestCase):
         seo_pages.handle(handler, '/sitemap.xml', Connection, None)
         import xml.etree.ElementTree as ET
         root = ET.fromstring(handler.wfile.getvalue())
-        self.assertEqual(len(root), 5)
+        self.assertEqual(len(root), 6)
+        locations = [node.text for node in root]
+        self.assertIn(seo_pages.ORIGIN + seo_pages.GUIDE_PATH, locations)
         handler = Handler()
         seo_pages.handle(handler, '/used-laptop-prices/missing', Connection, None)
         self.assertEqual(handler.status, 404)
         self.assertIn('content="noindex,follow"', handler.body)
+
+    def test_buying_guide_is_crawlable_without_sold_evidence_query(self):
+        class NoQueryConnection:
+            def execute(self, *args):
+                raise AssertionError("static guide should not query the database")
+            def close(self):
+                pass
+
+        handler = Handler()
+        self.assertTrue(seo_pages.handle(handler, seo_pages.GUIDE_PATH, NoQueryConnection, None))
+        self.assertEqual(handler.status, 200)
+        self.assertIn("How to Buy a Used Laptop on eBay UK", handler.body)
+        self.assertIn('href="https://laptoplander.com/used-laptops-under-200"', handler.body)
+        self.assertIn('href="https://laptoplander.com/windows-11-used-laptops"', handler.body)
+        self.assertIn('href="https://laptoplander.com/usb-c-charging-used-laptops"', handler.body)
+        self.assertIn('rel="canonical" href="https://laptoplander.com/used-laptop-buying-guide"', handler.body)
 
     def test_permanent_redirects_without_database_access(self):
         for source, target in [
