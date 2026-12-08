@@ -16008,11 +16008,13 @@ def _dashboard_html_base():
 
     <script>
     (() => {{
-        const tbody = document.getElementById("buy-now-deals-body");
+        const tbodies = ["buy-now-deals-body", "auction-deals-body"]
+            .map(id => document.getElementById(id))
+            .filter(Boolean);
         const sortSelect = document.getElementById("deal-sort");
         const cpuInput = document.getElementById("cpu-filter");
         const buttons = Array.from(document.querySelectorAll(".deal-filter"));
-        if (!tbody || !sortSelect || !buttons.length) return;
+        if (!tbodies.length || !sortSelect || !buttons.length) return;
 
         let filter = "all";
 
@@ -16022,42 +16024,45 @@ def _dashboard_html_base():
         }}
 
         function apply() {{
-            const rows = Array.from(tbody.querySelectorAll("tr[data-item-id]"));
-
             const cpuQuery = (cpuInput?.value || "").trim().toLowerCase();
-            rows.forEach(row => {{
-                const isFaulty = row.dataset.faulty === "1";
-                const isNew = rowAgeMs(row) <= 24 * 60 * 60 * 1000;
-                const cpuMatches = !cpuQuery
-                    || (row.dataset.cpu || "").toLowerCase().includes(cpuQuery);
-                row.hidden = (
-                    !cpuMatches
-                    || (filter === "clean" && isFaulty)
-                    || (filter === "new24" && !isNew)
-                );
-            }});
-
             const mode = sortSelect.value;
-            rows.sort((a, b) => {{
-                if (mode === "newest") {{
-                    return rowAgeMs(a) - rowAgeMs(b);
-                }}
-                if (mode === "price") {{
-                    return (parseFloat(a.dataset.price) || Infinity)
-                        - (parseFloat(b.dataset.price) || Infinity);
-                }}
-                if (mode === "discount") {{
-                    const aDiscount = Number.parseFloat(a.dataset.discountPct || "");
-                    const bDiscount = Number.parseFloat(b.dataset.discountPct || "");
-                    const aValid = Number.isFinite(aDiscount);
-                    const bValid = Number.isFinite(bDiscount);
-                    if (aValid !== bValid) return bValid ? 1 : -1;
-                    return aValid ? bDiscount - aDiscount : 0;
-                }}
-                return (parseFloat(b.dataset.score) || -1)
-                    - (parseFloat(a.dataset.score) || -1);
+
+            tbodies.forEach(tbody => {{
+                const rows = Array.from(tbody.querySelectorAll("tr[data-item-id]"));
+
+                rows.forEach(row => {{
+                    const isFaulty = row.dataset.faulty === "1";
+                    const isNew = rowAgeMs(row) <= 24 * 60 * 60 * 1000;
+                    const cpuMatches = !cpuQuery
+                        || (row.dataset.cpu || "").toLowerCase().includes(cpuQuery);
+                    row.hidden = (
+                        !cpuMatches
+                        || (filter === "clean" && isFaulty)
+                        || (filter === "new24" && !isNew)
+                    );
+                }});
+
+                rows.sort((a, b) => {{
+                    if (mode === "newest") {{
+                        return rowAgeMs(a) - rowAgeMs(b);
+                    }}
+                    if (mode === "price") {{
+                        return (parseFloat(a.dataset.price) || Infinity)
+                            - (parseFloat(b.dataset.price) || Infinity);
+                    }}
+                    if (mode === "discount") {{
+                        const aDiscount = Number.parseFloat(a.dataset.discountPct || "");
+                        const bDiscount = Number.parseFloat(b.dataset.discountPct || "");
+                        const aValid = Number.isFinite(aDiscount);
+                        const bValid = Number.isFinite(bDiscount);
+                        if (aValid !== bValid) return bValid ? 1 : -1;
+                        return aValid ? bDiscount - aDiscount : 0;
+                    }}
+                    return (parseFloat(b.dataset.score) || -1)
+                        - (parseFloat(a.dataset.score) || -1);
+                }});
+                rows.forEach(row => tbody.appendChild(row));
             }});
-            rows.forEach(row => tbody.appendChild(row));
         }}
 
         buttons.forEach(button => {{
