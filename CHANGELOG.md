@@ -4,7 +4,7 @@ Notable changes to Laptop Lander are recorded here.
 
 ## 0.10.69
 
-- Add a CPU text filter and highest-discount-first sorting to the Buy It Now deals list; show each deal's saved percentage alongside the cash saving.
+- Add a CPU text filter and highest-discount-first sorting across Buy It Now and auction deal tables; show each deal's saved percentage alongside the cash saving.
 - Match the container image version label to the application release.
 - Validation: not run in this change.
 
