@@ -2,6 +2,12 @@
 
 Notable changes to Laptop Lander are recorded here.
 
+## 0.10.69
+
+- Add a CPU text filter and highest-discount-first sorting to the Buy It Now deals list; show each deal's saved percentage alongside the cash saving.
+- Match the container image version label to the application release.
+- Validation: not run in this change.
+
 ## 0.10.68
 
 - Add a practical, crawlable eBay UK used-laptop buying guide and link it from the buying-guide hub.
