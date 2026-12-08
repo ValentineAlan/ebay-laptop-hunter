@@ -12648,6 +12648,11 @@ def _dashboard_html_base():
         saving_line = (
             "Save about "
             + money(row["undervaluation_gbp"])
+            + (
+                f" · {row['undervaluation_pct']:.1f}% off"
+                if row["undervaluation_pct"] is not None
+                else ""
+            )
             if row["undervaluation_gbp"] is not None
             else ""
         )
@@ -12678,6 +12683,8 @@ def _dashboard_html_base():
                 data-faulty="{'1' if critical_fault else '0'}"
                 data-price="{row['total'] if row['total'] is not None else ''}"
                 data-score="{row['deal_score'] if row['deal_score'] is not None else ''}"
+                data-discount-pct="{row['undervaluation_pct'] if row['undervaluation_pct'] is not None else ''}"
+                data-cpu="{html.escape(str(row['cpu'] or ''), quote=True)}"
                 data-age="{html.escape(str(age_source or ''), quote=True)}">
                 <td class="listing-simple">
                     <div class="listing-simple-image">
@@ -14818,6 +14825,19 @@ def _dashboard_html_base():
             font-size: 12px;
             font-weight: 700;
         }}
+        .cpu-filter-label {{ margin-left: 0; }}
+        #cpu-filter {{
+            width: 190px;
+            max-width: 48vw;
+            box-sizing: border-box;
+            border: 1px solid #d0d5dd;
+            border-radius: 9px;
+            background: #fff;
+            color: #344054;
+            padding: 7px 11px;
+            font: inherit;
+            font-size: 12px;
+        }}
         #deal-sort {{ border-radius: 9px; }}
         .telegram-strip {{
             display: grid;
@@ -14846,10 +14866,12 @@ def _dashboard_html_base():
                 grid-template-columns: 1fr;
                 gap: 4px;
             }}
-            .deal-sort-label {{
+            .deal-sort-label,
+            .cpu-filter-label {{
                 width: 100%;
                 margin-left: 0;
             }}
+            #cpu-filter {{ width: 100%; max-width: none; }}
         }}
 
         /* ======================================================
@@ -15171,7 +15193,8 @@ def _dashboard_html_base():
             }}
 
             .deal-filter,
-            #deal-sort {{
+            #deal-sort,
+            #cpu-filter {{
                 min-height: 38px;
             }}
 
@@ -15471,12 +15494,17 @@ def _dashboard_html_base():
             <button type="button" class="deal-filter active" data-filter="all">All</button>
             <button type="button" class="deal-filter" data-filter="new24">New in 24h</button>
             <button type="button" class="deal-filter" data-filter="clean">Hide faulty</button>
+            <label class="deal-sort-label cpu-filter-label">
+                CPU
+                <input id="cpu-filter" type="search" placeholder="e.g. i7-1185G7" autocomplete="off">
+            </label>
             <label class="deal-sort-label">
                 Sort
                 <select id="deal-sort">
                     <option value="newest">Newest</option>
                     <option value="score">Best deal</option>
                     <option value="price">Lowest price</option>
+                    <option value="discount">Highest discount %</option>
                 </select>
             </label>
         </div>
@@ -15982,6 +16010,7 @@ def _dashboard_html_base():
     (() => {{
         const tbody = document.getElementById("buy-now-deals-body");
         const sortSelect = document.getElementById("deal-sort");
+        const cpuInput = document.getElementById("cpu-filter");
         const buttons = Array.from(document.querySelectorAll(".deal-filter"));
         if (!tbody || !sortSelect || !buttons.length) return;
 
@@ -15995,11 +16024,15 @@ def _dashboard_html_base():
         function apply() {{
             const rows = Array.from(tbody.querySelectorAll("tr[data-item-id]"));
 
+            const cpuQuery = (cpuInput?.value || "").trim().toLowerCase();
             rows.forEach(row => {{
                 const isFaulty = row.dataset.faulty === "1";
                 const isNew = rowAgeMs(row) <= 24 * 60 * 60 * 1000;
+                const cpuMatches = !cpuQuery
+                    || (row.dataset.cpu || "").toLowerCase().includes(cpuQuery);
                 row.hidden = (
-                    (filter === "clean" && isFaulty)
+                    !cpuMatches
+                    || (filter === "clean" && isFaulty)
                     || (filter === "new24" && !isNew)
                 );
             }});
@@ -16012,6 +16045,14 @@ def _dashboard_html_base():
                 if (mode === "price") {{
                     return (parseFloat(a.dataset.price) || Infinity)
                         - (parseFloat(b.dataset.price) || Infinity);
+                }}
+                if (mode === "discount") {{
+                    const aDiscount = Number.parseFloat(a.dataset.discountPct || "");
+                    const bDiscount = Number.parseFloat(b.dataset.discountPct || "");
+                    const aValid = Number.isFinite(aDiscount);
+                    const bValid = Number.isFinite(bDiscount);
+                    if (aValid !== bValid) return bValid ? 1 : -1;
+                    return aValid ? bDiscount - aDiscount : 0;
                 }}
                 return (parseFloat(b.dataset.score) || -1)
                     - (parseFloat(a.dataset.score) || -1);
@@ -16027,6 +16068,7 @@ def _dashboard_html_base():
             }});
         }});
         sortSelect.addEventListener("change", apply);
+        if (cpuInput) cpuInput.addEventListener("input", apply);
         apply();
     }})();
     </script>
