@@ -2,6 +2,12 @@
 
 Notable changes to Laptop Lander are recorded here.
 
+## 0.10.68
+
+- Add a practical, crawlable eBay UK used-laptop buying guide and link it from the buying-guide hub.
+- Include the guide in the XML sitemap and avoid loading sold-price evidence when rendering it.
+- Validation: not run in this change.
+
 ## Unreleased
 
 - Add deployed-version changelog reporting support for TrueNAS update emails.
