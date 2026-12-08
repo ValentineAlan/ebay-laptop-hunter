@@ -6,7 +6,7 @@ Notable changes to Laptop Lander are recorded here.
 
 - Add a practical, crawlable eBay UK used-laptop buying guide and link it from the buying-guide hub.
 - Include the guide in the XML sitemap and avoid loading sold-price evidence when rendering it.
-- Validation: not run in this change.
+- Validation: the SEO regression tests and changelog contract pass.
 
 ## Unreleased
 
